@@ -937,7 +937,9 @@
     overlayClickAt: 0,      // 最近一次点击线路/站点的时刻，用于避免地图 click 误收起抽屉
     stationMarkers: [],
     infoWindow: null,
-    cityHighlight: null
+    cityHighlight: null,
+    maskPoly: null,
+    boundPoly: null
   };
 
   /* ============================================================
@@ -1098,6 +1100,7 @@
    * ============================================================ */
   var MASK_STYLE = { color: '#282828', weight: 3, zIndex: 4 };
   var BOUND_STYLE = { color: '#7D7D7D', weight: 2, zIndex: 3 };
+  var CITY_HIGHLIGHT_WEIGHT = 2.5;
 
   // 把多边形数组展开成“环”的列表，供合并成折线使用（见 loadDeferredLayers）
   function collectRings(polys) {
@@ -1232,6 +1235,11 @@
         seg.polyline.setOptions({ strokeOpacity: opacity, strokeWeight: weight, zIndex: z });
       });
     });
+
+    // 行政边界 / 蒙板轮廓 / 城市高亮也随缩放级别变化：缩小变细，放大变粗
+    if (state.maskPoly) state.maskPoly.setOptions({ strokeWeight: scaledWeight(MASK_STYLE.weight) });
+    if (state.boundPoly) state.boundPoly.setOptions({ strokeWeight: scaledWeight(BOUND_STYLE.weight) });
+    if (state.cityHighlight) state.cityHighlight.setOptions({ strokeWeight: scaledWeight(CITY_HIGHLIGHT_WEIGHT) });
   }
 
   /* ============================================================
@@ -1344,7 +1352,7 @@
     var ring = item[0];
     state.cityHighlight = new AMap.Polyline({
       path: ring, map: map,
-      strokeColor: '#2f6bff', strokeWeight: 2.5, strokeOpacity: .9,
+      strokeColor: '#2f6bff', strokeWeight: scaledWeight(CITY_HIGHLIGHT_WEIGHT), strokeOpacity: .9,
       zIndex: 6, bubble: false
     });
   }
@@ -1795,9 +1803,10 @@
       if (maskRes.runs.length) {
         var maskPoly = new AMap.Polyline({
           path: maskRes.runs, map: map,
-          strokeColor: MASK_STYLE.color, strokeWeight: MASK_STYLE.weight, strokeOpacity: 1,
+          strokeColor: MASK_STYLE.color, strokeWeight: scaledWeight(MASK_STYLE.weight), strokeOpacity: 1,
           zIndex: MASK_STYLE.zIndex, bubble: false
         });
+        state.maskPoly = maskPoly;
         maskPoly.on('click', function () {
           if (!document.body.classList.contains('sidebar-collapsed')) setSidebarCollapsed(true);
         });
@@ -1805,9 +1814,10 @@
       if (boundRes.runs.length) {
         var boundPoly = new AMap.Polyline({
           path: boundRes.runs, map: map,
-          strokeColor: BOUND_STYLE.color, strokeWeight: BOUND_STYLE.weight, strokeOpacity: 1,
+          strokeColor: BOUND_STYLE.color, strokeWeight: scaledWeight(BOUND_STYLE.weight), strokeOpacity: 1,
           zIndex: BOUND_STYLE.zIndex, bubble: false
         });
+        state.boundPoly = boundPoly;
         boundPoly.on('click', function () {
           if (!document.body.classList.contains('sidebar-collapsed')) setSidebarCollapsed(true);
         });
